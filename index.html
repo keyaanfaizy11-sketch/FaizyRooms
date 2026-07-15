@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>The Backrooms — Version 4</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ============================ HUD ============================ -->
+  <div id="hud" class="hidden">
+    <div id="crosshair">+</div>
+
+    <!-- Top-left: level + objective -->
+    <div id="objective-panel" class="panel">
+      <div id="level-name">LEVEL 0</div>
+      <div id="objective-text">Find the exit.</div>
+    </div>
+
+    <!-- Top-right: player list (multiplayer placeholder for V3) -->
+    <div id="players-panel" class="panel">
+      <div class="panel-label">SURVIVORS</div>
+      <div id="player-list"><div class="player-row you">● You</div></div>
+    </div>
+
+    <!-- Bottom-left: stamina + flashlight bars -->
+    <div id="bars">
+      <div class="bar-block">
+        <div class="bar-label">STAMINA</div>
+        <div class="bar-bg"><div id="stamina-bar-fill" class="bar-fill"></div></div>
+      </div>
+      <div class="bar-block">
+        <div class="bar-label">FLASHLIGHT <span id="battery-pct">100%</span></div>
+        <div class="bar-bg"><div id="battery-bar-fill" class="bar-fill battery"></div></div>
+      </div>
+    </div>
+
+    <!-- Bottom-center: inventory slots -->
+    <div id="inventory-bar"></div>
+
+    <!-- Center: interaction prompt + transient messages -->
+    <div id="interact-prompt" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
+
+    <!-- Revive progress (multiplayer placeholder for V3) -->
+    <div id="revive-panel" class="hidden"></div>
+  </div>
+
+  <!-- ============================ MENUS ============================ -->
+  <div id="main-menu" class="screen">
+    <h1 class="game-title">THE&nbsp;BACKROOMS</h1>
+    <p class="subtitle">You have noclipped out of reality. <span class="ver">v5</span></p>
+    <div class="menu-buttons">
+      <button id="btn-play" class="menu-btn primary">SINGLE PLAYER</button>
+      <button id="btn-multiplayer" class="menu-btn">MULTIPLAYER</button>
+      <button id="btn-settings" class="menu-btn">SETTINGS</button>
+      <button id="btn-quit" class="menu-btn">QUIT</button>
+    </div>
+    <p class="hint">WASD move &nbsp;·&nbsp; Mouse look &nbsp;·&nbsp; Shift sprint &nbsp;·&nbsp; F flashlight &nbsp;·&nbsp; E interact &nbsp;·&nbsp; Esc pause</p>
+  </div>
+
+  <div id="pause-menu" class="screen hidden">
+    <h2 class="screen-title">PAUSED</h2>
+    <div class="menu-buttons">
+      <button id="btn-resume" class="menu-btn primary">RESUME</button>
+      <button id="btn-restart" class="menu-btn">RESTART LEVEL</button>
+      <button id="btn-pause-settings" class="menu-btn">SETTINGS</button>
+      <button id="btn-menu" class="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- ================= MULTIPLAYER MENU ================= -->
+  <div id="mp-menu" class="screen hidden">
+    <h2 class="screen-title">MULTIPLAYER</h2>
+    <div class="mp-row">
+      <label for="player-name">NAME</label>
+      <input id="player-name" maxlength="14" placeholder="Your name" />
+    </div>
+    <div class="menu-buttons">
+      <button id="btn-create-lobby" class="menu-btn primary">CREATE LOBBY</button>
+    </div>
+    <div class="mp-row">
+      <label for="join-code">CODE</label>
+      <input id="join-code" maxlength="6" placeholder="A7K9PX" autocomplete="off"
+             autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" />
+      <button id="btn-join-lobby" class="menu-btn small">JOIN</button>
+    </div>
+    <div id="mp-error" class="mp-error"></div>
+    <div class="menu-buttons">
+      <button id="btn-mp-back" class="menu-btn">BACK</button>
+    </div>
+  </div>
+
+  <!-- ================= LOBBY ================= -->
+  <div id="lobby-screen" class="screen hidden">
+    <h2 class="screen-title">LOBBY</h2>
+    <div id="lobby-code-row">
+      <span class="lobby-label">LOBBY CODE</span>
+      <span id="lobby-code">------</span>
+      <button id="btn-copy-code" class="menu-btn small">COPY</button>
+    </div>
+    <div id="lobby-status" class="lobby-status">—</div>
+    <div id="lobby-players"></div>
+    <div class="menu-buttons">
+      <button id="btn-ready" class="menu-btn">READY</button>
+      <button id="btn-start" class="menu-btn primary hidden">START MATCH</button>
+      <button id="btn-leave-lobby" class="menu-btn">LEAVE LOBBY</button>
+    </div>
+  </div>
+
+  <div id="settings-menu" class="screen hidden">
+    <h2 class="screen-title">SETTINGS</h2>
+    <div id="settings-controls"><!-- built by UIManager.buildSettingsMenu() --></div>
+    <div class="menu-buttons">
+      <button id="btn-settings-back" class="menu-btn">BACK</button>
+    </div>
+  </div>
+
+  <div id="game-over" class="screen hidden">
+    <h2 class="screen-title danger">GAME OVER</h2>
+    <p class="subtitle" id="game-over-reason">It found you.</p>
+    <div class="menu-buttons">
+      <button id="btn-retry" class="menu-btn primary">RESTART LEVEL</button>
+      <button id="btn-gameover-menu" class="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="win-screen" class="screen hidden">
+    <h2 class="screen-title success">YOU ESCAPED</h2>
+    <p class="subtitle">...for now.</p>
+    <div class="menu-buttons">
+      <button id="btn-win-menu" class="menu-btn primary">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Sanity vignette: darkens + creeps inward as sanity falls -->
+  <div id="sanity-vignette"></div>
+
+  <!-- Physical map overlay (toggled with M once found) -->
+  <div id="map-overlay" class="hidden">
+    <canvas id="map-canvas" width="620" height="620"></canvas>
+    <div class="map-hint">FACILITY MAP — only shows where you've been · [M] to close</div>
+  </div>
+
+  <!-- ================= INVENTORY (TAB) ================= -->
+  <div id="inventory-screen" class="screen hidden">
+    <button id="inv-close" aria-label="Close">✕</button>
+    <h2 class="screen-title">BACKPACK</h2>
+    <div id="inv-tabs">
+      <button class="inv-tab active" data-tab="items">ITEMS</button>
+      <button class="inv-tab" data-tab="notes">NOTES</button>
+      <button class="inv-tab" data-tab="map">MAP</button>
+    </div>
+
+    <div id="inv-body">
+      <!-- ITEMS tab -->
+      <div id="inv-items" class="inv-pane">
+        <div id="inv-grid"></div>
+        <div id="inv-detail">
+          <div id="inv-detail-name">—</div>
+          <div id="inv-detail-desc">Select an item.</div>
+          <div id="inv-detail-actions"></div>
+        </div>
+        <div id="inv-weight">Weight: 0 / 30</div>
+      </div>
+      <!-- NOTES tab -->
+      <div id="inv-notes" class="inv-pane hidden">
+        <div id="notes-list"></div>
+        <div id="notes-reader">Select a note to read it.</div>
+      </div>
+      <!-- MAP tab -->
+      <div id="inv-map" class="inv-pane hidden">
+        <canvas id="inv-map-canvas" width="480" height="480"></canvas>
+        <div id="inv-map-hint"></div>
+      </div>
+    </div>
+    <p class="hint">Tap ✕ &nbsp;·&nbsp; or [TAB] / [Esc] to close</p>
+  </div>
+
+  <!-- Loading screen -->
+  <div id="loading-screen" class="hidden">
+    <div class="loading-title">THE BACKROOMS</div>
+    <div id="loading-text">Loading…</div>
+    <div id="loading-bar-bg"><div id="loading-bar-fill"></div></div>
+  </div>
+
+  <div id="fade-overlay"></div>
+
+  <!-- ============================ SCRIPTS ============================
+       Plain <script> tags (not modules) so the game runs from file://.
+       Base classes must load before the subclasses that extend them. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- PeerJS: browser-to-browser multiplayer (no server for you to run).
+       If it fails to load, single-player still works normally. -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+  <!-- config + helpers -->
+  <script src="js/Config.js"></script>
+  <script src="js/core/Rng.js"></script>
+  <script src="js/Textures.js"></script>
+  <script src="js/core/Input.js"></script>
+  <script src="js/core/SettingsManager.js"></script>
+  <script src="js/mobile/MobileManager.js"></script>
+
+  <!-- networking (transport is isolated in NetworkManager) -->
+  <script src="js/net/NetworkManager.js"></script>
+  <script src="js/net/LobbyManager.js"></script>
+  <script src="js/net/RemotePlayer.js"></script>
+
+  <!-- managers -->
+  <script src="js/audio/AudioManager.js"></script>
+  <script src="js/ui/UIManager.js"></script>
+
+  <!-- items + player gear -->
+  <script src="js/items/Items.js"></script>
+  <script src="js/map/MapSystem.js"></script>
+  <script src="js/player/Stamina.js"></script>
+  <script src="js/player/Sanity.js"></script>
+  <script src="js/player/Inventory.js"></script>
+  <script src="js/player/Flashlight.js"></script>
+  <script src="js/player/Player.js"></script>
+
+  <!-- levels (base first) -->
+  <script src="js/levels/Props.js"></script>
+  <script src="js/levels/GridLevel.js"></script>
+  <script src="js/levels/Level0.js"></script>
+  <script src="js/levels/Level1.js"></script>
+  <script src="js/levels/Poolrooms.js"></script>
+
+  <!-- enemies (base first) -->
+  <script src="js/enemies/MonsterModel.js"></script>
+  <script src="js/enemies/Enemy.js"></script>
+  <script src="js/enemies/Level0Entity.js"></script>
+  <script src="js/enemies/Level1Entity.js"></script>
+  <script src="js/enemies/PoolroomsEntity.js"></script>
+
+  <!-- orchestrator + bootstrap -->
+  <script src="js/core/Director.js"></script>
+  <script src="js/core/GameManager.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
